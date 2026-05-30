@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Trinethra Supervisor Feedback Analyzer</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f6fb;
+            margin: 0;
+            padding: 40px;
+        }
+
+        .box {
+            max-width: 1000px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 14px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+        }
+
+        h1 {
+            color: #0f2742;
+        }
+
+        textarea {
+            width: 100%;
+            height: 250px;
+            padding: 15px;
+            font-size: 15px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            margin-top: 15px;
+            padding: 12px 25px;
+            border: none;
+            background: #2563eb;
+            color: white;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1e40af;
+        }
+
+        .error {
+            color: red;
+            font-weight: bold;
+            margin-top: 20px;
+        }
+
+        .result {
+            margin-top: 25px;
+            background: #f9fafb;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 5px solid #2563eb;
+        }
+
+        li {
+            margin-bottom: 8px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="box">
+    <h1>Trinethra Supervisor Feedback Analyzer</h1>
+    <p>Paste a supervisor transcript below and run AI analysis using local Ollama.</p>
+
+    <textarea id="transcript" placeholder="Paste transcript here..."></textarea>
+
+    <br>
+
+    <button onclick="runAnalysis()">Run Analysis</button>
+
+    <div id="output"></div>
+</div>
+
+<script>
+async function runAnalysis() {
+    const transcript = document.getElementById("transcript").value;
+    const output = document.getElementById("output");
+
+    output.innerHTML = "<p>Analyzing... please wait.</p>";
+
+    try {
+        const response = await fetch("/analyze", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ transcript: transcript })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || data.error) {
+            output.innerHTML = `<p class="error">Error: ${data.error}</p>`;
+            return;
+        }
+
+        const strengths = data.strengths || [];
+        const improvements = data.improvements || [];
+
+        let html = `
+            <div class="result">
+                <h2>Analysis Result</h2>
+                <h3>Score: ${(data.score <= 10 ? data.score * 10 : data.score) || 0}/100</h3>
+                <p><b>Summary:</b> ${data.summary || "No summary available."}</p>
+
+                <h3>Strengths</h3>
+                <ul>
+        `;
+
+        strengths.forEach(item => {
+            html += `<li>${item}</li>`;
+        });
+
+        html += `
+                </ul>
+                <h3>Improvements</h3>
+                <ul>
+        `;
+
+        improvements.forEach(item => {
+            html += `<li>${item}</li>`;
+        });
+
+        html += `
+                </ul>
+            </div>
+        `;
+
+        output.innerHTML = html;
+
+    } catch (error) {
+        output.innerHTML = `<p class="error">Error: ${error.message}</p>`;
+    }
+}
+</script>
+
+</body>
+</html>
